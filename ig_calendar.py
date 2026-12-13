@@ -32,6 +32,23 @@ def _chip(fam: str) -> str:
     return f'<span class="chip" style="background:{color}">{fam}</span>'
 
 
+CARD_H, DOW_H, CELL_PAD = 1350, 58, 15
+
+
+def _clinic_layout(rows: int, day_doctors: dict):
+    """Fit chips into a cell: 6-week months / crowded days shrink header, date and chips.
+
+    Returns (header_h, date_px, date_mb, chip_px, chip_lh, gap). Default = original design.
+    """
+    n = max([-(-len(v) // 2) for v in day_doctors.values()] + [1])  # chip rows (2 per row)
+    header_h = 398 if rows <= 5 else 330
+    row_h = (CARD_H - header_h - DOW_H) / rows
+    if (row_h - CELL_PAD - 44 - (n - 1) * 5) / n >= 23 * 1.5:
+        return header_h, 38, 6, 23, 1.5, 5
+    line = (row_h - CELL_PAD - 34 - (n - 1) * 4) / n
+    return header_h, 30, 4, max(12, min(23, int(line / 1.4))), 1.4, 4
+
+
 def build_html(clinic_en: str, year: int, month: int,
                hero_url: str, day_doctors: dict) -> str:
     cal = calendar.Calendar(firstweekday=6)  # Sunday first
@@ -57,6 +74,7 @@ def build_html(clinic_en: str, year: int, month: int,
             )
     grid_html = "".join(cells)
     rows = len(weeks)
+    header_h, date_px, date_mb, chip_px, chip_lh, gap = _clinic_layout(rows, day_doctors)
 
     return f"""<!doctype html><html><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,7 +87,7 @@ def build_html(clinic_en: str, year: int, month: int,
   .card {{ width:1080px; height:1350px; display:flex; flex-direction:column; overflow:hidden; }}
 
   /* ---- header ---- */
-  .header {{ position:relative; height:398px; overflow:hidden; background:#1a1618; }}
+  .header {{ position:relative; height:{header_h}px; flex-shrink:0; overflow:hidden; background:#1a1618; }}
   .header .hero {{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }}
   .header .veil {{ position:absolute; inset:0;
     background:linear-gradient(100deg, rgba(16,13,15,.82) 0%, rgba(16,13,15,.58) 42%, rgba(16,13,15,.48) 72%, rgba(16,13,15,.62) 100%); }}
@@ -81,24 +99,24 @@ def build_html(clinic_en: str, year: int, month: int,
   .month .num {{ font-size:232px; font-weight:500; line-height:.82; letter-spacing:-.02em; }}
 
   /* ---- weekday row ---- */
-  .weekdays {{ display:grid; grid-template-columns:repeat(7,1fr); background:#141013; }}
+  .weekdays {{ display:grid; grid-template-columns:repeat(7,1fr); background:#141013; flex-shrink:0; }}
   .dow {{ text-align:center; color:#fff; font-size:33px; font-weight:400; padding:9px 0; letter-spacing:.04em; }}
 
   /* ---- calendar grid ---- */
-  .grid {{ flex:1; display:grid; grid-template-columns:repeat(7,1fr);
-           grid-template-rows:repeat({rows},1fr); }}
+  .grid {{ flex:1; min-height:0; display:grid; grid-template-columns:repeat(7,1fr);
+           grid-template-rows:repeat({rows},minmax(0,1fr)); }}
   .cell {{ border-right:1px solid #e6e6e6; border-bottom:1px solid #e6e6e6;
-           padding:9px 8px 6px; display:flex; flex-direction:column; min-width:0; }}
+           padding:9px 8px 6px; display:flex; flex-direction:column; min-width:0; overflow:hidden; }}
   .cell:nth-child(7n) {{ border-right:none; }}
   .cell.pad {{ background:#fff; }}
-  .date {{ font-size:38px; font-weight:400; color:#3b3b3b; line-height:1; margin-bottom:6px;
+  .date {{ font-size:{date_px}px; font-weight:400; color:#3b3b3b; line-height:1; margin-bottom:{date_mb}px;
            font-variant-numeric:lining-nums; font-feature-settings:"lnum" 1,"onum" 0; }}
   .cell.sun .date {{ color:#b06a72; }}
   .cell.sat .date {{ color:#6a86a8; }}
-  .chips {{ display:flex; flex-wrap:wrap; gap:5px 6px; align-content:flex-start; }}
+  .chips {{ display:flex; flex-wrap:wrap; gap:{gap}px 6px; align-content:flex-start; }}
   .chip {{ width:calc(50% - 3px); text-align:center; color:#fff;
-           font-family:"Noto Sans JP",sans-serif; font-weight:500; font-size:23px;
-           line-height:1.5; border-radius:3px; white-space:nowrap; overflow:hidden; }}
+           font-family:"Noto Sans JP",sans-serif; font-weight:500; font-size:{chip_px}px;
+           line-height:{chip_lh}; border-radius:3px; white-space:nowrap; overflow:hidden; }}
 </style></head><body>
 <div class="card">
   <div class="header">
