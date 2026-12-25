@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """List all unique shift location values from current+future months."""
-import os, re, datetime
+import os, re, sys, datetime
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import shift_lib as SL  # noqa: E402
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 
@@ -9,7 +11,6 @@ SHEET_ID = "1vuP1qxZX9sXifzbP0Zk40zfFf7eYbFqk727V4wWU3lU"
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
 _SHEET_PAT = re.compile(r"^(\d{4})\.(\d{1,2})月\s*$")
 SKIP_CELLS = {"休", "有", "希"}
-SKIP_NAME_PAT = re.compile(r"院Dr人数")
 
 creds = service_account.Credentials.from_service_account_file(KEY, scopes=SCOPES)
 svc = build("sheets", "v4", credentials=creds)
@@ -33,9 +34,7 @@ for s in sheets:
     ).execute().get("values", [])
 
     for row in rows:
-        if len(row) < 2 or "Dr" not in row[1]:
-            continue
-        if SKIP_NAME_PAT.search(row[1]):
+        if len(row) < 2 or not SL.is_doctor_row(row[1]):
             continue
         for cell in row[2:]:
             v = cell.strip()

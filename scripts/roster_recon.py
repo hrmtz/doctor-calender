@@ -5,6 +5,8 @@ Reads GOOGLE_SERVICE_ACCOUNT_KEY env. Run on zetithnas where the key lives.
 """
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import shift_lib as SL  # noqa: E402
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 
@@ -50,7 +52,7 @@ grp = ""
 for r in rows:
     if len(r) > 0 and r[0].strip():
         grp = r[0].strip()
-    if len(r) < 2 or "Dr" not in r[1] or "院Dr人数" in r[1]:
+    if len(r) < 2 or not SL.is_doctor_row(r[1]):
         continue
     name = r[1].strip().splitlines()[0]
     cl = sorted({c.strip() for c in r[2:] if c.strip() in CLINIC})

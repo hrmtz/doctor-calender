@@ -12,7 +12,9 @@ import os
 import re
 import sys
 
-from google.oauth2 import service_account
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import shift_lib as SL  # noqa: E402
+from google.oauth2 import service_account  # noqa: E402
 from googleapiclient.discovery import build
 
 SPREADSHEET_ID = "1vuP1qxZX9sXifzbP0Zk40zfFf7eYbFqk727V4wWU3lU"
@@ -29,12 +31,11 @@ SCOPES = [
 ]
 
 _SHEET_PAT = re.compile(r"^(\d{4})\.(\d{1,2})月\s*$")
-_DR_STRIP = re.compile(r"Dr.*$", re.DOTALL)
 
 
 def short_name(raw: str) -> str:
-    """'守屋Dr\\n ~16:30' → '守屋'"""
-    return _DR_STRIP.sub("", raw).strip()
+    """'守屋Dr\\n ~16:30' / '守屋亜妃' → '守屋'"""
+    return SL.family_token(raw)
 
 
 def discover_target_months(all_sheets):
@@ -80,7 +81,7 @@ def fetch_ginza_roster(sheets_svc, target_months):
         # collect doctor rows (col1 ends with 'Dr' pattern, skip summary rows)
         doctor_rows = [
             r for r in rows
-            if len(r) > 1 and "Dr" in r[1] and r[1].strip() not in ("銀座院Dr人数", "大阪院Dr人数", "福岡院Dr人数", "池袋院Dr人数", "新宿院Dr人数")
+            if len(r) > 1 and SL.is_doctor_row(r[1])
         ]
 
         for col_idx, day_num in day_cols.items():

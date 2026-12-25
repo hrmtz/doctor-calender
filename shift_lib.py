@@ -56,7 +56,7 @@ CLINIC_SLUG_NAME: Dict[str, str] = {
 }
 
 # Sheet doctor family-token (the part before "Dr") -> ec_doctors slug.
-# Family-token = raw_name.split("Dr")[0].strip(). Doctors without a profile page
+# Family-token = family_token(raw_name). Doctors without a profile page
 # (前田/原岡/佐藤/境) are intentionally absent → they show up in clinic
 # calendars by display name but get no doctor calendar (no embed target).
 # 後藤 has no profile page either but gets a doctor calendar by request
@@ -168,8 +168,29 @@ def window_bounds(today: dt.date) -> Tuple[dt.date, dt.date]:
 # Sheet parsing
 # ---------------------------------------------------------------------------
 
-def _family_token(raw: str) -> str:
-    return raw.split("Dr")[0].strip().splitlines()[0].strip()
+# Families that appear on the sheet but have no profile page / doctor calendar.
+OTHER_FAMILIES = ("前田", "原岡", "佐藤", "境", "中西")
+_FAMILIES = sorted(set(DOCTOR_NAME_TO_SLUG) | set(OTHER_FAMILIES), key=len, reverse=True)
+
+
+def is_doctor_row(name: str) -> bool:
+    """Column-B cell names a doctor (not blank, not a '○○院Dr人数' count row)."""
+    return bool(name.strip()) and "人数" not in name
+
+
+def family_token(raw: str) -> str:
+    """Sheet name cell -> family token. Handles both sheet formats:
+    '守屋Dr / ~16:30' (through 2026.12), full names '守屋亜妃' (2027.1 on),
+    and the mixed '守屋亜妃Dr'."""
+    name = raw.strip().splitlines()[0].split("Dr")[0].strip() if raw.strip() else ""
+    # ponytail: longest known-family prefix. A new doctor whose surname merely
+    # starts with a known one (林田 vs 林) would be misfiled — add them to
+    # DOCTOR_NAME_TO_SLUG / OTHER_FAMILIES when hired. Unknown names pass through
+    # whole and surface in the sync's "unmapped" NOTE.
+    return next((f for f in _FAMILIES if name.startswith(f)), name)
+
+
+_family_token = family_token
 
 
 def _display_name(raw: str) -> str:
@@ -211,7 +232,7 @@ def parse_month_rows(rows: List[List[str]], year: int, month: int) -> List[dict]
         if len(r) < 2:
             continue
         name = r[1].strip()
-        if "Dr" not in name or "院Dr人数" in name:
+        if not is_doctor_row(name):
             continue
         for col_idx, day in day_cols.items():
             if col_idx >= len(r):
@@ -275,3 +296,18 @@ def build_views(shifts: List[dict], today: dt.date):
         for d in day_map:
             day_map[d].sort()
     return clinic_view, doctor_view, unmapped
+
+
+if __name__ == "__main__":  # self-check: both sheet name formats
+    assert family_token("守屋Dr\n ~16:30") == family_token("守屋亜妃") == "守屋"
+    assert family_token("鉄Dr") == family_token("鉄鑠") == family_token("鉄鑠Dr") == "鉄"
+    assert family_token("林みどり") == "林" and family_token("佐久間絢子") == "佐久間"
+    assert family_token("高梨遼") == "高梨" and family_token("前田拓磨") == "前田"
+    assert family_token("山本太郎") == "山本太郎"  # unknown passes through
+    assert not is_doctor_row("銀座院Dr人数") and not is_doctor_row(" ")
+    _rows = [["", "", "1", "2", "", "MTG"], ["銀座", "中村宏光", "銀座", "休", "9"],
+             ["", "王Dr", "休", "新宿"], ["", "銀座院Dr人数", "1", "0"]]
+    _got = [(s["date"].day, family_token(s["doctor_raw"]), s["code"])
+            for s in parse_month_rows(_rows, 2027, 1)]
+    assert _got == [(1, "中村", "銀座"), (2, "王", "新宿")], _got
+    print("ok")

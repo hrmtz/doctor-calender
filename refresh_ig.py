@@ -89,9 +89,9 @@ def read_month(sheets, y, m):
         if len(r) < 2:
             continue
         name = r[1].strip()
-        if "Dr" not in name or "院Dr人数" in name:
+        if not SL.is_doctor_row(name):
             continue
-        fam = name.split("Dr")[0].strip().splitlines()[0].strip()
+        fam = SL.family_token(name)
         for ci, day in day_cols.items():
             if ci >= len(r):
                 continue
