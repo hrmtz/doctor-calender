@@ -41,6 +41,9 @@ DOCTOR_VARIANTS = {"佟": [("出張なし", {"静脈科"}),
                          ("静脈+銀座", {"静脈科", "銀座院"}),
                          ("静脈+福岡", {"静脈科", "福岡院"})]}
 
+# 写真(プロフィールページ)が無くても医師カードを出す slug。写真なし版で描画する。
+PHOTOLESS_OK = {"goto"}
+
 with open(os.path.join(HERE, "scripts", "list_shifts.py"), encoding="utf-8") as f:
     import re
     SHEET_ID = re.search(r'SHEET_ID\s*=\s*"([^"]+)"', f.read()).group(1)
@@ -128,19 +131,20 @@ def render_month(y, m, clinics, doctors, assets):
         n += R.render(WORK, hn, os.path.join(outdir, f"【{code}】{y}_{m}月.png"))
     for fam, data in doctors.items():
         slug = SL.DOCTOR_NAME_TO_SLUG.get(fam)
-        a = assets.get(slug) if slug else None
-        if not a or not a.get("file"):
+        a = (assets.get(slug) or {}) if slug else {}
+        photo = a.get("file") or ""
+        if not photo and slug not in PHOTOLESS_OK:
             continue
         hero = R.main_clinic_hero(a.get("title", ""), data)
         hn = f"doctor_{slug}.html"
         open(os.path.join(WORK, hn), "w", encoding="utf-8").write(
-            IG.build_doctor_html(fam, y, m, f"hero-{hero}.webp", a["file"], data))
+            IG.build_doctor_html(fam, y, m, f"hero-{hero}.webp", photo, data))
         n += R.render(WORK, hn, os.path.join(outdir, f"【{fam}】{y}_{m}月.png"))
         for suffix, keep in DOCTOR_VARIANTS.get(fam, []):
             vdata = {d: lb for d, lb in data.items() if lb in keep}
             hn = f"doctor_{slug}_{suffix}.html"
             open(os.path.join(WORK, hn), "w", encoding="utf-8").write(
-                IG.build_doctor_html(fam, y, m, f"hero-{hero}.webp", a["file"], vdata))
+                IG.build_doctor_html(fam, y, m, f"hero-{hero}.webp", photo, vdata))
             n += R.render(WORK, hn, os.path.join(outdir, f"【{fam}】{y}_{m}月_{suffix}.png"))
     return outdir, n
 

@@ -85,8 +85,6 @@ DOCTOR_NAME_TO_SLUG: Dict[str, str] = {
     "佐久間": "ayako-sakuma",
     "魚住": "shuhei-uozumi",
     "矢嶋": "yajima-aika",
-    "井上舞": "inoue-mai",
-    "井上": "inoue-mai",
     "野村": "nomura-naoto",
     "富永": "tominaga",
     "後藤": "goto",
@@ -107,7 +105,7 @@ DOCTOR_SLUG_RANK: Dict[str, int] = {
     "ayako-sakuma": 1,        # 審美歯科 院長
     "tong-xiaoning": 1,       # 大阪静脈瘤クリニック 院長
     "ogawa-satoshi": 2,       # 銀座院 副院長
-    "hiromitsu-nakamura": 3, "moriya": 3, "arai": 3, "inoue-mai": 3,
+    "hiromitsu-nakamura": 3, "moriya": 3, "arai": 3,
     "jinghui-shen": 3, "soejima-naoto": 3, "yamada-mayuka": 3,
     "shuhei-uozumi": 3, "yajima-aika": 3, "nomura-naoto": 3,
     "hideto-kiribuchi": 4, "midori-hayashi": 4, "ryo-takanashi": 4,

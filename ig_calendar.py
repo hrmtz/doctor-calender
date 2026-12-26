@@ -17,7 +17,7 @@ DOCTOR_COLORS = {
     "木塚": "#6f8ca6", "上木原": "#bb8a5e", "林": "#8a9d63", "高梨": "#8a7fa6", "髙梨": "#8a7fa6",
     "桐渕": "#c58a86", "北村": "#5f9e93", "沈": "#b39a5f", "王": "#7086bd", "新井": "#cbae63",
     "副島": "#9a6f9c", "楠本": "#b0725a", "山田": "#6fae8f", "羽根": "#ab7b8c", "佟": "#7f95a5",
-    "佐久間": "#c58aa2", "魚住": "#6fa1ad", "矢嶋": "#b89a5c", "井上": "#c99a80", "井上舞": "#c99a80",
+    "佐久間": "#c58aa2", "魚住": "#6fa1ad", "矢嶋": "#b89a5c",
     "野村": "#6f9ca0", "富永": "#b884a0", "前田": "#9aa06a", "原岡": "#7ca0b0", "佐藤": "#a88fa0",
     "後藤": "#86a074", "境": "#b09070",
 }
@@ -178,6 +178,9 @@ def build_doctor_html(doctor_name: str, year: int, month: int, hero_url: str,
                 f'<div class="dotwrap">{dot}</div></div>'
             )
     grid_html = "".join(cells)
+    # 写真が無い医師は、写真の位置に名前を出して誰の予定か分かるようにする
+    photo_html = (f'<img class="photo" src="{photo_url}">' if photo_url else
+                  f'<div class="who">{doctor_name}<span>Dr</span></div>')
 
     return f"""<!doctype html><html><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -193,6 +196,10 @@ def build_doctor_html(doctor_name: str, year: int, month: int, hero_url: str,
   .photo {{ position:absolute; right:12px; top:18px; height:452px; width:auto;
     -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 34%);
             mask-image:linear-gradient(to right, transparent 0%, #000 34%); }}
+
+  .who {{ position:absolute; right:70px; top:150px; color:#fff; font-family:"Noto Sans JP",sans-serif;
+    font-weight:500; font-size:104px; letter-spacing:.08em; text-shadow:0 2px 18px rgba(0,0,0,.28); }}
+  .who span {{ font-family:"Cormorant Garamond",serif; font-style:italic; font-size:84px; margin-left:10px; letter-spacing:.02em; }}
 
   .head {{ position:relative; padding:70px 0 26px 70px; color:#fff; }}
   .head .num {{ font-style:italic; font-weight:500; font-size:150px; line-height:.8;
@@ -225,7 +232,7 @@ def build_doctor_html(doctor_name: str, year: int, month: int, hero_url: str,
 <div class="card">
   <img class="bg" src="{hero_url}">
   <div class="bgveil"></div>
-  <img class="photo" src="{photo_url}">
+  {photo_html}
   <div class="head">
     <div class="num">{month:02d}</div>
     <div class="sched">{MONTHS_EN[month]} schedule</div>
